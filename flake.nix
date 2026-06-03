@@ -32,6 +32,7 @@
           python3Packages.mkdocs
           python3Packages.mkdocs-material
           lftp
+          openssh
         ];
       in
       {
