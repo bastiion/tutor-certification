@@ -1,0 +1,5 @@
+# Mutable runtime data — never delete or overwrite on the server during updates.
+storage/**
+
+# Optional: keep a server-edited runtime config (omit if you always rebuild from .env)
+# runtime-config/config.runtime.php

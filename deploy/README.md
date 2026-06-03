@@ -133,6 +133,83 @@ docker compose -f docker-compose.traefik.yml --env-file .env up -d
 
 If `env-wizard` fails to start inside an older fork of the image with missing dynamic libraries, ensure the runtime layer installs Alpine **`libstdc++`** (see `docker/production/Dockerfile`).
 
+## Static / shared-host deployment (no Docker on server)
+
+For Apache/PHP hosts where you upload files via **SFTP/rsync** and **cannot** run Docker or set OS environment variables (typical shared hosting, e.g. **ioos.de**).
+
+Build locally with Docker; deploy a flat tree to the host document root (`public_html/` or equivalent).
+
+### Three-step workflow
+
+1. **Configure** — copy and edit [`static-distribution/.env.example`](static-distribution/.env.example) to `static-distribution/.env` (secrets, `PUBLIC_BASE_URL`, SMTP, optional `APP_VERSION`).
+2. **Build** — from the repo root:
+
+```bash
+chmod +x deploy/static-distribution/build-static-distribution.sh   # once
+./deploy/static-distribution/build-static-distribution.sh
+```
+
+Output lands in **`./dist/`** at the repository root.
+
+3. **Upload** — on SFTP-only hosts (IONOS / rssh) use the lftp helper; rsync needs shell access:
+
+```bash
+chmod +x deploy/static-distribution/upload-static-distribution.sh   # once
+./deploy/static-distribution/upload-static-distribution.sh user@your-host
+```
+
+Optional: `REMOTE_DIR=/html` if the web root is not `/`. Requires **lftp** (`nix-shell -p lftp`).
+
+If the host allows SSH shell access, rsync also works:
+
+```bash
+rsync -avz --delete \
+  --exclude-from=deploy/static-distribution/rsync-excludes.txt \
+  dist/ user@your-host:~/public_html/
+```
+
+Use the same `--exclude-from` on every update so **`storage/`** (SQLite) is never deleted or overwritten.
+
+### Deploy layout (single document root)
+
+Everything lives under one root on the host:
+
+| Path | Served over HTTP? | Purpose |
+|------|-------------------|---------|
+| `tutor/`, `enroll/`, `verify/` | Yes | Bun-built SPAs + `.htaccess` SPA fallbacks |
+| `index.php` | Via `/api/*` rewrite | PHP API (Slim) |
+| `runtime-config/config.runtime.php` | **No** (`.htaccess` deny) | Secrets baked from `.env` at build time |
+| `storage/certs.sqlite` | **No** (`.htaccess` deny) | SQLite database (created on first API request) |
+| `vendor/`, `src/`, `db/` | **No** (`.htaccess` deny) | PHP runtime files |
+
+### Server-side configuration without OS env vars
+
+Shared hosts often cannot inject environment variables into PHP. The build generates **`runtime-config/config.runtime.php`** from your `.env`. The API loads it at bootstrap (`App\RuntimeConfig`) before reading config, so existing code keeps using the same variable names. If the host *does* provide real env vars, those take precedence.
+
+Default SQLite path in static builds: **`storage/certs.sqlite`** (relative to deploy root, set in generated config).
+
+### Host requirements
+
+- PHP **8.4+** with **`pdo_sqlite`** and **`sodium`**
+- Apache **`mod_rewrite`** enabled
+- Document root = contents of `dist/`
+
+### Smoke test after upload
+
+```bash
+curl -fsS "https://your-host.example/api/health"
+```
+
+Expect JSON `{ "ok": true, … }`. Open **`/tutor/`**, **`/enroll/`**, **`/verify/`** in a browser.
+
+### Updating releases
+
+Re-run `./deploy/static-distribution/build-static-distribution.sh`, then rsync with **`--delete`** and **`rsync-excludes.txt`**. Mutable data under **`storage/`** is excluded so sessions and revocations persist across updates.
+
+To keep server-edited secrets, add `runtime-config/config.runtime.php` to the exclude file (commented example in [`static-distribution/rsync-excludes.txt`](static-distribution/rsync-excludes.txt)).
+
+More detail: [`static-distribution/README.md`](static-distribution/README.md).
+
 ## GitHub configuration
 
 - **No extra secrets** are required for CI to push: the default `GITHUB_TOKEN` with `packages: write` is enough.

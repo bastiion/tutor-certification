@@ -31,6 +31,7 @@
           php84Packages.composer
           python3Packages.mkdocs
           python3Packages.mkdocs-material
+          lftp
         ];
       in
       {

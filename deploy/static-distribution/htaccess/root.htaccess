@@ -1,0 +1,15 @@
+# Static distribution document root (shared Apache hosting, e.g. ioos.de)
+# SPA subdirectories (tutor/, enroll/, verify/) ship their own .htaccess fallbacks.
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Redirect bare document root to tutor SPA
+  RewriteRule ^$ tutor/ [R=302,L]
+
+  # API front controller — route api/* to the Slim front controller.
+  # Uses a relative pattern (no leading slash) so it works regardless of
+  # how the IONOS vhost exposes REQUEST_URI.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^api/ index.php [QSA,L]
+</IfModule>

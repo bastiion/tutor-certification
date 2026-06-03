@@ -125,6 +125,9 @@ if (existsSync(distRoot)) {
   await rm(distRoot, { recursive: true, force: true });
 }
 
+const subpath = (process.env.APP_SUBPATH ?? "").replace(/^\/+|\/+$/g, "");
+const prefix = subpath ? `/${subpath}` : "";
+
 const apps: {
   id: string;
   entry: string;
@@ -132,14 +135,14 @@ const apps: {
   outSegment: string;
   publicPath: string;
 }[] = [
-  { id: "tutor", entry: "apps/tutor/index.html", outSegment: "tutor", publicPath: "/tutor/" },
+  { id: "tutor", entry: "apps/tutor/index.html", outSegment: "tutor", publicPath: `${prefix}/tutor/` },
   {
     id: "participant",
     entry: "apps/participant/index.html",
     outSegment: "enroll",
-    publicPath: "/enroll/",
+    publicPath: `${prefix}/enroll/`,
   },
-  { id: "verify", entry: "apps/verify/index.html", outSegment: "verify", publicPath: "/verify/" },
+  { id: "verify", entry: "apps/verify/index.html", outSegment: "verify", publicPath: `${prefix}/verify/` },
 ];
 
 const start = performance.now();

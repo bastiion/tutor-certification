@@ -15,7 +15,7 @@ import {
 import { VerificationVerdict } from "../VerificationVerdict.tsx";
 
 export interface VerifyDropProps {
-  /** Direct-open verifier via `/verify/#cert=…`; consumed once at mount */
+  /** Direct-open verifier via `/verify/#cert=…` (hash consumed in App; may arrive after mount). */
   initialCertificateJson?: string | null;
 }
 
@@ -25,7 +25,7 @@ export function VerifyDrop(props: VerifyDropProps): ReactElement {
   const [result, setResult] = useState<VerificationResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const hashBootstrapDone = useRef(false);
+  const bootstrapAutoVerified = useRef<string | null>(null);
 
   const runVerify = useCallback((body: string) => {
     setError(null);
@@ -39,10 +39,10 @@ export function VerifyDrop(props: VerifyDropProps): ReactElement {
     if (initialCertificateJson === null || initialCertificateJson.trim() === "") {
       return;
     }
-    if (hashBootstrapDone.current) {
+    if (bootstrapAutoVerified.current === initialCertificateJson) {
       return;
     }
-    hashBootstrapDone.current = true;
+    bootstrapAutoVerified.current = initialCertificateJson;
     setRaw(initialCertificateJson);
     runVerify(initialCertificateJson);
   }, [initialCertificateJson, runVerify]);

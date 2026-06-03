@@ -10,10 +10,13 @@
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 
+const subpath = (process.env.APP_SUBPATH ?? "").replace(/^\/+|\/+$/g, "");
+const prefix = subpath ? `/${subpath}` : "";
+
 const apps: { dir: string; rewriteBase: string }[] = [
-  { dir: "tutor", rewriteBase: "/tutor/" },
-  { dir: "enroll", rewriteBase: "/enroll/" },
-  { dir: "verify", rewriteBase: "/verify/" },
+  { dir: "tutor", rewriteBase: `${prefix}/tutor/` },
+  { dir: "enroll", rewriteBase: `${prefix}/enroll/` },
+  { dir: "verify", rewriteBase: `${prefix}/verify/` },
 ];
 
 function htaccessContent(rewriteBase: string): string {

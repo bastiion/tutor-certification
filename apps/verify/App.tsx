@@ -7,42 +7,54 @@ import { VerifyById } from "./src/pages/VerifyById.tsx";
 import { VerifyDrop } from "./src/pages/VerifyDrop.tsx";
 import { useVerifyRoute } from "./src/useVerifyRoute.ts";
 
-type DirectOpenBootstrap = { decoded: string | null };
+/**
+ * Last JSON decoded from `#cert=` this module load. When the hash is already stripped
+ * (e.g. React Strict Mode remount), we still return this so the drop view can bootstrap.
+ */
+let lastDecodedFromVerifyHash: string | null = null;
 
-/** `/verify/#cert=` direct-open: capture once per full page load (StrictMode-safe). */
-let directOpenCertBootstrap: DirectOpenBootstrap | undefined;
-
-function readDirectOpenCertBootstrap(): string | null {
-  if (directOpenCertBootstrap !== undefined) {
-    return directOpenCertBootstrap.decoded;
-  }
-
-  directOpenCertBootstrap = { decoded: null };
+/** Read/consume `/verify/#cert=…` once; safe if an SSR pass ran with `window` undefined. */
+function consumeVerifyHashBootstrap(): string | null {
   if (typeof window === "undefined") {
     return null;
   }
+
   const h = window.location.hash.trim();
   if (!h.startsWith("#cert=")) {
-    return null;
+    return lastDecodedFromVerifyHash;
   }
+
+  const pathOnly = `${window.location.pathname}${window.location.search}`;
   try {
     const decoded = rawCertificateJsonFromQrPayload(h);
-    const pathOnly = `${window.location.pathname}${window.location.search}`;
     window.history.replaceState(null, "", pathOnly);
-    directOpenCertBootstrap = { decoded };
+    lastDecodedFromVerifyHash = decoded;
     return decoded;
   } catch {
-    return null;
+    window.history.replaceState(null, "", pathOnly);
+    return lastDecodedFromVerifyHash;
   }
 }
 
 export function App(): ReactElement {
   const route = useVerifyRoute();
   const [status, setStatus] = useState<PackageStatus | null>(null);
-  const [bootstrapJson] = useState(readDirectOpenCertBootstrap);
+  const [bootstrapJson, setBootstrapJson] = useState<string | null>(() => consumeVerifyHashBootstrap());
 
   useEffect(() => {
     void ready().then(() => setStatus(cryptoPackageStatus()));
+  }, []);
+
+  useEffect(() => {
+    const onNav = (): void => {
+      setBootstrapJson(consumeVerifyHashBootstrap());
+    };
+    window.addEventListener("hashchange", onNav);
+    window.addEventListener("popstate", onNav);
+    return () => {
+      window.removeEventListener("hashchange", onNav);
+      window.removeEventListener("popstate", onNav);
+    };
   }, []);
 
   const cryptoLine = status

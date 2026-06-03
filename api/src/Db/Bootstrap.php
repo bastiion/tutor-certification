@@ -22,10 +22,24 @@ final class Bootstrap
     {
         $override = getenv('API_SQLITE_PATH');
         if (is_string($override) && $override !== '') {
-            return $override;
+            return $this->resolvePath($override);
         }
 
         return $this->apiRoot . '/db/certs.sqlite';
+    }
+
+    /**
+     * @param non-empty-string $path
+     *
+     * @return non-empty-string
+     */
+    private function resolvePath(string $path): string
+    {
+        if ($path[0] === '/' || preg_match('#^[A-Za-z]:\\\\#', $path) === 1) {
+            return $path;
+        }
+
+        return $this->apiRoot . '/' . $path;
     }
 
     /**
@@ -33,14 +47,13 @@ final class Bootstrap
      */
     public function createPdo(): PDO
     {
-        $dbDir = $this->apiRoot . '/db';
+        $path = $this->databasePath();
+        $dbDir = dirname($path);
         if (! is_dir($dbDir)) {
             if (! mkdir($dbDir, 0o775, true) && ! is_dir($dbDir)) {
                 throw new \RuntimeException('Cannot create database directory: ' . $dbDir);
             }
         }
-
-        $path = $this->databasePath();
         $dsn = 'sqlite:' . $path;
 
         try {

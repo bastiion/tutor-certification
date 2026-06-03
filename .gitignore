@@ -29,6 +29,9 @@ doc/implementation
 # Nix
 result
 
+# Let's Encrypt / certbot local state (contains private keys — never commit)
+deploy/certs/acme/
+
 # Cypress (optional local artifacts + compiled task bundles)
 e2e/.tmp-*.json
 cypress/screenshots

@@ -28,6 +28,26 @@ describe('Db\\Bootstrap', function (): void {
         }
     });
 
+    test('databasePath resolves relative API_SQLITE_PATH against apiRoot', function (): void {
+        $apiRoot = dirname(__DIR__, 3);
+        $had = getenv('API_SQLITE_PATH');
+        putenv('API_SQLITE_PATH=storage/test.sqlite');
+        $_ENV['API_SQLITE_PATH'] = 'storage/test.sqlite';
+
+        try {
+            $boot = new Bootstrap($apiRoot);
+            expect($boot->databasePath())->toBe($apiRoot . '/storage/test.sqlite');
+        } finally {
+            if ($had !== false && $had !== '') {
+                putenv('API_SQLITE_PATH=' . $had);
+                $_ENV['API_SQLITE_PATH'] = $had;
+            } else {
+                putenv('API_SQLITE_PATH');
+                unset($_ENV['API_SQLITE_PATH']);
+            }
+        }
+    });
+
     test('databasePath defaults to apiRoot/db/certs.sqlite without API_SQLITE_PATH', function (): void {
         $apiRoot = dirname(__DIR__, 3);
         $had = getenv('API_SQLITE_PATH');
