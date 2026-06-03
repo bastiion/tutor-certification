@@ -4,6 +4,10 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # Pass Authorization header through to PHP-CGI (Apache strips it by default).
+  # No [L] flag — must not stop rule processing here.
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
   # Redirect bare document root to tutor SPA
   RewriteRule ^$ tutor/ [R=302,L]
 

@@ -43,6 +43,10 @@ cat > "${OUT}/.htaccess" <<HTACCESS
   RewriteEngine On
   RewriteBase ${REWRITE_BASE}
 
+  # Pass Authorization header through to PHP-CGI (Apache strips it by default).
+  # No [L] flag — must not stop rule processing here.
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
   # Redirect bare document root to tutor SPA (relative target avoids vhost path issues)
   RewriteRule ^$ tutor/ [R=302,L]
 

@@ -8,6 +8,7 @@ import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 
 const RUNTIME_KEYS = [
+  "APP_VERSION",
   "SERVER_BOX_KEYPAIR_BASE64",
   "TOKEN_HMAC_KEY_BASE64",
   "TUTOR_API_TOKEN",
