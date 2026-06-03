@@ -7,7 +7,7 @@
     "start": "bun src/main.ts"
   },
   "dependencies": {
-    "@clack/prompts": "^0.11.0",
+    "@clack/prompts": "^1.5.0",
     "libsodium-wrappers": "0.7.13"
   }
 }
