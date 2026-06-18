@@ -1,5 +1,7 @@
 /// <reference types="cypress" />
 
+import "./narration.ts";
+
 /**
  * Forward the in-app browser console to the Node process running Cypress so
  * failures and `console.*` output show in the terminal (dev + Compose runs).

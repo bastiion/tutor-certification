@@ -33,6 +33,7 @@ result
 deploy/certs/acme/
 
 # Cypress (optional local artifacts + compiled task bundles)
+e2e/.tmp-audio/
 e2e/.tmp-*.json
 cypress/screenshots
 cypress/videos

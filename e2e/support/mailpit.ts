@@ -9,6 +9,12 @@ export function mailpitBaseUrl(): string {
   return typeof u === "string" && u.trim() !== "" ? u.trim() : DEFAULT_MAILPIT_BASE;
 }
 
+export function jsonLowerIncludesEmail(hay: unknown, email: string): boolean {
+  return JSON.stringify(hay ?? [])
+    .toLowerCase()
+    .includes(email.trim().toLowerCase());
+}
+
 /** Poll until a message whose Subject equals `subject` exists (integration-style). */
 export function waitForMailpitSubject(subject: string, options?: { timeoutMs?: number; intervalMs?: number }) {
   const timeoutMs = options?.timeoutMs ?? 25_000;
