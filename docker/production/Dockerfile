@@ -46,10 +46,12 @@ RUN composer install \
 FROM php:8.4-fpm-alpine
 
 RUN apk add --no-cache nginx bash wget \
-    && apk add --no-cache libstdc++ \
+    && apk add --no-cache libstdc++ freetype libjpeg-turbo libpng \
     && apk add --no-cache --virtual .build-deps-pdo sqlite-dev linux-headers $PHPIZE_DEPS \
-    && docker-php-ext-install pdo_sqlite \
-    && apk del .build-deps-pdo \
+        freetype-dev libjpeg-turbo-dev libpng-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install pdo_sqlite gd \
+    && apk del .build-deps-pdo freetype-dev libjpeg-turbo-dev libpng-dev \
     && apk add --no-cache sqlite-libs \
     && docker-php-source delete
 
