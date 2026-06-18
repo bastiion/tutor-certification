@@ -3,6 +3,16 @@ import { CURRENT_CERT_SCHEMA_VERSION } from "@bastiion/crypto";
 import { qrCodeSvgForPayload, qrUrlForCertResponse } from "../lib/qr.ts";
 import { parseCertificateForDisplay, verifyIssuedCertificate } from "../lib/certificate.ts";
 
+function readParticipantEmail(rawBody: string): string | null {
+  try {
+    const parsed = JSON.parse(rawBody) as { participant?: { email?: unknown } };
+    const email = parsed.participant?.email;
+    return typeof email === "string" && email.trim() !== "" ? email.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 function printPage() {
   if (typeof window !== "undefined") {
     window.print();
@@ -71,6 +81,7 @@ export function CertView(props: { rawBody: string }) {
   }
 
   const d = parseCertificateForDisplay(props.rawBody);
+  const participantEmail = readParticipantEmail(props.rawBody);
   const downloadHref = `data:application/json;charset=utf-8,${encodeURIComponent(props.rawBody)}`;
   const downloadName = `bescheinigung-${d.certId}.json`;
 
@@ -82,6 +93,24 @@ export function CertView(props: { rawBody: string }) {
   return (
     <div className="print-area">
       <div className="no-print mx-auto max-w-3xl space-y-4 p-6">
+        <p
+          className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-950"
+          data-cy="pdf-mail-hint"
+        >
+          {participantEmail !== null ? (
+            <>
+              Ihre PDF-Bescheinigung wird an{" "}
+              <span className="font-medium">{participantEmail}</span> gesendet. Prüfen Sie auch den
+              Spam-Ordner.
+            </>
+          ) : (
+            <>
+              Die PDF-Bescheinigung wird per E-Mail zugestellt. Ohne angegebene E-Mail-Adresse erhalten Sie
+              nur die JSON-Daten zum Download — kein PDF-Versand.
+            </>
+          )}
+        </p>
+
         <div className="flex flex-wrap gap-2">
           <a
             className="inline-flex rounded border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-900 shadow-sm hover:bg-stone-50"
@@ -91,18 +120,26 @@ export function CertView(props: { rawBody: string }) {
           >
             JSON herunterladen
           </a>
+          <a className="inline-flex items-center rounded px-3 py-2 text-sm text-amber-800 underline" href="/verify/">
+            Vollständige Prüfung (offline)
+          </a>
+        </div>
+
+        <details className="text-xs text-stone-500">
+          <summary className="cursor-pointer select-none hover:text-stone-700">Browser-Druck (Notfall)</summary>
+          <p className="mt-2 max-w-prose leading-relaxed">
+            Für eine druckfertige Bescheinigung nutzen Sie bitte die PDF aus der E-Mail. Der Browser-Druck
+            ist nur ein Fallback und entspricht nicht der offiziellen PDF.
+          </p>
           <button
             type="button"
-            className="inline-flex rounded bg-stone-900 px-3 py-2 text-sm font-medium text-white shadow hover:bg-stone-800"
+            className="mt-2 rounded border border-stone-200 bg-stone-50 px-2 py-1 text-xs text-stone-600 hover:bg-stone-100"
             data-cy="print"
             onClick={() => printPage()}
           >
             Drucken
           </button>
-          <a className="inline-flex items-center rounded px-3 py-2 text-sm text-amber-800 underline" href="/verify/">
-            Vollständige Prüfung (offline)
-          </a>
-        </div>
+        </details>
       </div>
 
       <section className="certificate-sheet mx-auto max-w-3xl bg-white px-8 py-10 shadow md:rounded-lg md:border md:border-stone-200">
