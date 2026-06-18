@@ -27,6 +27,7 @@
           actionlint
           bun
           docker-compose
+          ffmpeg
           php84
           php84Packages.composer
           python3Packages.mkdocs

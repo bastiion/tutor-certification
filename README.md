@@ -130,12 +130,13 @@ Coverage artifacts (when generated): [`api/coverage/html`](api/coverage) and `ap
 
 ### End-to-end tests (Cypress)
 
-[`cypress.config.mjs`](cypress.config.mjs) sets **`baseUrl`** from **`CYPRESS_BASE_URL`**, default **`http://localhost:3000`**. Specs use path-only URLs (e.g. **`/tutor/`**) so the same tests run against **Bun dev** or **Docker nginx + static build**.
+[`cypress.config.mjs`](cypress.config.mjs) sets **`baseUrl`** from **`CYPRESS_BASE_URL`**, default **`http://localhost:3000`** (Bun dev). With **`CYPRESS_COMPOSE=1`** or **`CYPRESS_TUTORIAL=1`**, default is **`http://localhost:7123`**. Specs use path-only URLs (e.g. **`/tutor/`**) so the same tests run against **Bun dev** or **Docker nginx + static build**.
 
 | Target | When | Command (examples) |
 |--------|------|---------------------|
 | Hot reload (Bun) | `bun dev` on port 3000 | `nix develop -c bun run cypress` |
 | Staging-like (Compose) | `bun run build:compose` + `docker compose up`, nginx on 7123 | `nix develop -c bun run cypress:compose` |
+| Narrated tutorial video | Compose up + pre-rendered Opus (`bun run narration:build`) | `nix develop -c bun run cypress:tutorial:open` (record) or `cypress:tutorial:run` |
 
 **Compose Cypress scripts** (`cypress:compose`, `cypress:compose:open`) load [`docker/php/dev.env`](docker/php/dev.env) before starting Cypress so **`TUTOR_API_TOKEN`**, **`SERVER_BOX_KEYPAIR_BASE64`**, and related vars match the PHP API container (required for `api-flow.cy.ts` tasks).
 
@@ -153,6 +154,9 @@ nix develop -c bun run cypress:open
 # Against nginx + static SPAs (terminal 1: docker compose up; run build:compose first)
 nix develop -c bun run cypress:compose
 nix develop -c bun run cypress:compose:open
+
+# Narrated tutorial (Compose on 7123; use cypress:tutorial:open — not plain cypress:open)
+nix develop -c bun run cypress:tutorial:open
 ```
 
 **CI:** build assets, start the stack, set **`CYPRESS_BASE_URL`** to the nginx URL the job can reach, then run **`cypress run`**.
