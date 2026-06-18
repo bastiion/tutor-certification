@@ -76,10 +76,12 @@ describe("participant enrollment (compose stack)", () => {
             expect(obj.participant?.name).to.eq("Erika Musterfrau");
           });
 
+        cy.get("[data-cy=pdf-mail-hint]").should("be.visible");
+
         cy.window().then((w) => {
           cy.stub(w, "print").as("winPrint");
         });
-        cy.get("[data-cy=print]").click();
+        cy.get("details").find("[data-cy=print]").click({ force: true });
         cy.get("@winPrint").should("have.been.calledOnce");
 
         waitForMailpitSubject("Neue Teilnahmebescheinigung ausgestellt");

@@ -164,9 +164,9 @@ describe("doc-screenshots — customer documentation captures", () => {
           cy.get("[data-cy=certificate-qr] svg", { timeout: 10_000 }).should("exist");
           shot("teiln-03-cert-view");
 
-          // teiln-04-actions: Download/print buttons
+          // teiln-04-actions: Download + PDF mail hint
           cy.get("[data-cy=download-json]").should("be.visible");
-          cy.get("[data-cy=print]").should("be.visible");
+          cy.get("[data-cy=pdf-mail-hint]").should("be.visible");
           cy.get("[data-cy=download-json]").scrollIntoView();
           shot("teiln-04-actions");
 

@@ -30,6 +30,10 @@ export interface MintSessionCredentialOpts {
    * Ignored when `validUntilUnix` is provided explicitly.
    */
   validUntilOffsetSeconds?: number;
+  /** Optional course description (Markdown) — forwarded as `additional_text`. */
+  additionalText?: string;
+  /** Optional logo data URL — forwarded as `logo_base64`. */
+  logoBase64?: string;
 }
 
 export interface MintSessionCredentialResult {
@@ -137,6 +141,13 @@ export async function mintSessionCredential(
     session_sig: base64urlEncode(sig),
     K_course_private_enc: base64urlEncode(enc),
   };
+
+  if (typeof opts.additionalText === "string" && opts.additionalText !== "") {
+    credential.additional_text = opts.additionalText;
+  }
+  if (typeof opts.logoBase64 === "string" && opts.logoBase64 !== "") {
+    credential.logo_base64 = opts.logoBase64;
+  }
 
   return {
     credential,
