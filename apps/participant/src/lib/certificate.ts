@@ -12,6 +12,7 @@ const certLikeSchema = z.object({
   schema_version: z.literal(1),
   course: z.object({
     id: z.string().min(1),
+    description: z.string().optional(),
   }),
   institute: z.object({
     key_fingerprint: z.string().min(1),

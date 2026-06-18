@@ -258,6 +258,8 @@ export function CreateSession() {
         tutorEmail: form.tutorEmail.trim(),
         kMasterSeed: seed,
         serverBoxPublicKey: serverKey.bytes,
+        additionalText: form.courseDescription.trim() !== "" ? form.courseDescription : undefined,
+        logoBase64: form.logoDataUrl ?? undefined,
       });
 
       const res = await fetch(`${config.apiBaseUrl}/sessions`, {

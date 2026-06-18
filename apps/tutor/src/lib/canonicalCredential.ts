@@ -46,6 +46,10 @@ export interface SessionInputs {
   kMasterSeed: Uint8Array;
   /** Server X25519 public key (32 bytes), as fetched from `/api/server-public-key`. */
   serverBoxPublicKey: Uint8Array;
+  /** Optional course description (Markdown from Tiptap editor). */
+  additionalText?: string;
+  /** Optional institute logo as data URL or raw Base64. */
+  logoBase64?: string;
 }
 
 /** Snake-case credential payload sent to `POST /api/sessions`. */
@@ -61,6 +65,8 @@ export interface SessionCredentialJson {
   K_master_public_fingerprint: string;
   session_sig: string;
   K_course_private_enc: string;
+  additional_text?: string;
+  logo_base64?: string;
 }
 
 const ED25519_SEED_BYTES = 32;
@@ -144,7 +150,7 @@ export async function buildCanonicalSessionCredential(
 
   const sealed = await boxSeal(courseKp.secretKey, inputs.serverBoxPublicKey);
 
-  return {
+  const payload: SessionCredentialJson = {
     course_id: inputs.courseId,
     valid_until: inputs.validUntilUnix,
     course_title: inputs.courseTitle,
@@ -157,6 +163,15 @@ export async function buildCanonicalSessionCredential(
     session_sig: base64urlEncode(sessionSig),
     K_course_private_enc: base64urlEncode(sealed),
   };
+
+  if (typeof inputs.additionalText === "string" && inputs.additionalText !== "") {
+    payload.additional_text = inputs.additionalText;
+  }
+  if (typeof inputs.logoBase64 === "string" && inputs.logoBase64 !== "") {
+    payload.logo_base64 = inputs.logoBase64;
+  }
+
+  return payload;
 }
 
 /** Convenience guard for the {@link SessionCredentialJson} alphabet (used in tests). */
