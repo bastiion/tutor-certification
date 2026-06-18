@@ -1,11 +1,11 @@
 /**
- * Tutor key onboarding: generate or import `K_master`.
+ * Tutor key onboarding: import or generate `K_master`.
  *
- * - "Generieren" mints a fresh 32-byte seed via `crypto.getRandomValues`,
- *   stores it in {@link useKeyVault}'s in-memory ref, and immediately offers
- *   the same bytes for download as `kmaster-YYYYMMDD-HHmmss.key`.
- * - "Importieren" reads a `.key` file (raw 32-byte seed) and rejects
- *   anything else with a German-language error message.
+ * - "Importieren" is the primary action — reads a `.key` file (raw 32-byte seed)
+ *   and rejects anything else with a German-language error message.
+ * - "Generieren" (subtle secondary link) mints a fresh 32-byte seed via
+ *   `crypto.getRandomValues`, stores it in {@link useKeyVault}'s in-memory ref,
+ *   and immediately offers the same bytes for download as `kmaster-YYYYMMDD-HHmmss.key`.
  * - "Vergessen" wipes the seed.
  *
  * The full BLAKE2b-256 fingerprint of `K_master_public` is rendered for the
@@ -118,37 +118,44 @@ export function Keys() {
       </header>
 
       <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={handleGenerate}
-            data-cy="keys-generate"
-            className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-medium text-white shadow hover:bg-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
-          >
-            Schlüssel generieren
-          </button>
-
-          <label className="inline-flex cursor-pointer items-center rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-800 shadow-sm hover:bg-stone-50">
+        <div className="space-y-3">
+          <label className="inline-flex cursor-pointer items-center rounded-lg bg-amber-700 px-4 py-2 text-sm font-medium text-white shadow hover:bg-amber-800 focus-within:outline-none focus-within:ring-2 focus-within:ring-amber-500 focus-within:ring-offset-2">
             <span>Schlüssel importieren</span>
             <input
               type="file"
               accept=".key,application/octet-stream"
-              className="ml-3 text-xs"
+              className="ml-3 text-xs text-white file:mr-2 file:rounded file:border-0 file:bg-amber-800 file:px-2 file:py-0.5 file:text-xs file:font-medium file:text-white hover:file:bg-amber-900"
               onChange={handleImport}
               data-cy="keys-import"
             />
           </label>
 
-          <button
-            type="button"
-            onClick={handleForget}
-            disabled={!snapshot.hasSeed}
-            data-cy="keys-forget"
-            className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-800 shadow-sm hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Schlüssel vergessen
-          </button>
+          <p className="text-sm text-stone-600">
+            Wenn du noch keinen Schlüssel hast, kannst du{" "}
+            <button
+              type="button"
+              onClick={handleGenerate}
+              data-cy="keys-generate"
+              className="text-amber-700 underline decoration-amber-700/40 underline-offset-2 hover:text-amber-800 hover:decoration-amber-800"
+            >
+              einen neuen generieren
+            </button>
+            .
+          </p>
         </div>
+
+        {snapshot.hasSeed ? (
+          <div>
+            <button
+              type="button"
+              onClick={handleForget}
+              data-cy="keys-forget"
+              className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-800 shadow-sm hover:bg-stone-50"
+            >
+              Schlüssel vergessen
+            </button>
+          </div>
+        ) : null}
 
         {error ? (
           <p
@@ -176,8 +183,7 @@ export function Keys() {
             </p>
           ) : (
             <p className="text-stone-600" data-cy="keys-empty">
-              Noch kein Schlüssel geladen. Generiere einen neuen oder importiere eine{" "}
-              <code>.key</code>-Datei.
+              Noch kein Schlüssel geladen. Importiere eine <code>.key</code>-Datei.
             </p>
           )}
         </div>
