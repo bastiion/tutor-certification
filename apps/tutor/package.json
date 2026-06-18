@@ -9,10 +9,13 @@
   },
   "dependencies": {
     "@bastiion/crypto": "workspace:*",
+    "@tiptap/core": "^3.0.0",
+    "@tiptap/starter-kit": "^3.0.0",
     "bun-plugin-tailwind": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwindcss": "catalog:",
+    "tiptap-markdown": "^0.9.0",
     "zod": "catalog:"
   }
 }

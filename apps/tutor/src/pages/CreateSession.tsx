@@ -10,7 +10,7 @@
  * `doc/implementation/2026-MM-DD-stage-3-tutor-sessions.md`).
  */
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 
 const TUTOR_RECENTS_KEY = "tutor_recents_v1";
 const TUTOR_EMAIL_SESSION_KEY = "tutorEmail";
@@ -76,6 +76,9 @@ import {
   buildCanonicalSessionCredential,
   type SessionCredentialJson,
 } from "../lib/canonicalCredential.ts";
+import { CourseDescriptionEditor } from "../components/CourseDescriptionEditor.tsx";
+
+const SEED_LENGTH = 32;
 
 interface CreateSessionResult {
   course_id: string;
@@ -90,6 +93,8 @@ interface FormState {
   instituteName: string;
   tutorEmail: string;
   validUntilLocal: string;
+  logoDataUrl: string | null;
+  courseDescription: string;
 }
 
 function defaultValidUntilLocal(now: Date = new Date()): string {
@@ -131,9 +136,13 @@ export function CreateSession() {
     instituteName: "",
     tutorEmail: readStoredTutorEmail(),
     validUntilLocal: defaultValidUntilLocal(),
+    logoDataUrl: null,
+    courseDescription: "",
   }));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [keyImportError, setKeyImportError] = useState<string | null>(null);
+  const [logoFileName, setLogoFileName] = useState<string | null>(null);
   const [result, setResult] = useState<CreateSessionResult | null>(null);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
   const [recents, setRecents] = useState<RecentSession[]>(() => readRecentSessions());
@@ -163,6 +172,64 @@ export function CreateSession() {
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]): void {
     setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  const formDisabled = !snapshot.hasSeed;
+
+  function handleInlineImport(event: ChangeEvent<HTMLInputElement>): void {
+    setKeyImportError(null);
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file === undefined) return;
+    const reader = new FileReader();
+    reader.onerror = () => setKeyImportError("Datei konnte nicht gelesen werden.");
+    reader.onload = () => {
+      const result = reader.result;
+      if (!(result instanceof ArrayBuffer)) {
+        setKeyImportError("Datei konnte nicht gelesen werden.");
+        return;
+      }
+      if (result.byteLength !== SEED_LENGTH) {
+        setKeyImportError(`Schlüsseldatei muss genau ${SEED_LENGTH} Byte enthalten.`);
+        return;
+      }
+      const bytes = new Uint8Array(result);
+      try {
+        store.importSeed(bytes);
+      } catch (err) {
+        setKeyImportError(err instanceof Error ? err.message : "Import fehlgeschlagen.");
+      } finally {
+        bytes.fill(0);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function handleLogoUpload(event: ChangeEvent<HTMLInputElement>): void {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file === undefined) return;
+    setLogoFileName(file.name);
+    const reader = new FileReader();
+    reader.onerror = () => {
+      setLogoFileName(null);
+      update("logoDataUrl", null);
+    };
+    reader.onload = () => {
+      const result = reader.result;
+      if (typeof result !== "string") {
+        setLogoFileName(null);
+        update("logoDataUrl", null);
+        return;
+      }
+      update("logoDataUrl", result);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleClearLogo(): void {
+    setLogoFileName(null);
+    update("logoDataUrl", null);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -302,13 +369,37 @@ export function CreateSession() {
       </header>
 
       {!snapshot.hasSeed ? (
-        <p
+        <div
           className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"
           data-cy="session-no-key"
         >
-          Es ist kein K_master geladen. Bitte zuerst{" "}
-          <Link to="keys">Schlüssel verwalten</Link>.
-        </p>
+          <p>
+            Es ist kein K_master geladen. Importieren Sie Ihre Schlüsseldatei direkt hier oder
+            wechseln Sie zu{" "}
+            <Link to="keys">Schlüssel verwalten</Link>.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <label className="inline-flex cursor-pointer items-center rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-medium text-amber-900 shadow-sm hover:bg-amber-50">
+              <span>K_master importieren</span>
+              <input
+                type="file"
+                accept=".key,application/octet-stream"
+                className="ml-3 text-xs"
+                onChange={handleInlineImport}
+                data-cy="session-key-import-inline"
+              />
+            </label>
+          </div>
+          {keyImportError ? (
+            <p
+              className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+              role="alert"
+              data-cy="session-key-import-error"
+            >
+              {keyImportError}
+            </p>
+          ) : null}
+        </div>
       ) : null}
 
       {recents.length > 0 ? (
@@ -333,7 +424,11 @@ export function CreateSession() {
         onSubmit={(e) => {
           void handleSubmit(e);
         }}
-        className="space-y-4 rounded-xl border border-stone-200 bg-white p-6 shadow-sm"
+        className={[
+          "space-y-4 rounded-xl border border-stone-200 bg-white p-6 shadow-sm",
+          formDisabled ? "pointer-events-none opacity-50" : "",
+        ].join(" ")}
+        data-cy={formDisabled ? "session-form-disabled" : "session-form-enabled"}
       >
         <details
           data-cy="session-course-id-details"
@@ -360,6 +455,7 @@ export function CreateSession() {
                 type="text"
                 value={form.courseId}
                 onChange={(e) => update("courseId", e.target.value)}
+                disabled={formDisabled}
                 data-cy="session-course-id"
                 className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 font-mono text-sm shadow-sm focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
               />
@@ -373,6 +469,7 @@ export function CreateSession() {
             type="text"
             value={form.courseTitle}
             onChange={(e) => update("courseTitle", e.target.value)}
+            disabled={formDisabled}
             data-cy="session-course-title"
             className="w-full rounded-lg border border-stone-300 px-3 py-2 shadow-sm focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
           />
@@ -385,6 +482,7 @@ export function CreateSession() {
               type="date"
               value={form.courseDate}
               onChange={(e) => update("courseDate", e.target.value)}
+              disabled={formDisabled}
               data-cy="session-course-date"
               className="w-full rounded-lg border border-stone-300 px-3 py-2 shadow-sm focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
             />
@@ -395,9 +493,18 @@ export function CreateSession() {
               type="datetime-local"
               value={form.validUntilLocal}
               onChange={(e) => update("validUntilLocal", e.target.value)}
+              disabled={formDisabled}
               data-cy="session-valid-until"
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 shadow-sm focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
+              className="w-full rounded-lg border border-stone-300 px-3 py-2 shadow-sm focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600 disabled:cursor-not-allowed"
             />
+            <p
+              className="mt-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800"
+              data-cy="session-valid-until-info"
+            >
+              Das Ablaufdatum sollte einige Stunden <strong>nach</strong> dem Kursende liegen,
+              damit Teilnehmende ihre Bescheinigung noch nach dem Kursabschluss herunterladen
+              können (z.&nbsp;B. Kurs 18:00&nbsp;Uhr → Ablauf am selben Abend um 23:59&nbsp;Uhr).
+            </p>
           </label>
         </div>
 
@@ -407,10 +514,73 @@ export function CreateSession() {
             type="text"
             value={form.instituteName}
             onChange={(e) => update("instituteName", e.target.value)}
+            disabled={formDisabled}
             data-cy="session-institute"
             className="w-full rounded-lg border border-stone-300 px-3 py-2 shadow-sm focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
           />
         </label>
+
+        <div className="block">
+          <span className="mb-1 block text-sm font-medium text-stone-700">Logo (optional)</span>
+          <div className="flex flex-wrap items-start gap-4">
+            <label className="inline-flex cursor-pointer items-center rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-800 shadow-sm hover:bg-stone-50">
+              <span>Logo auswählen</span>
+              <input
+                type="file"
+                accept="image/*"
+                className="ml-3 text-xs"
+                onChange={handleLogoUpload}
+                disabled={formDisabled}
+                data-cy="session-logo-upload"
+              />
+            </label>
+            {logoFileName ? (
+              <span className="text-sm text-stone-600" data-cy="session-logo-filename">
+                {logoFileName}
+              </span>
+            ) : null}
+            {form.logoDataUrl ? (
+              <button
+                type="button"
+                onClick={handleClearLogo}
+                disabled={formDisabled}
+                className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
+                data-cy="session-logo-clear"
+              >
+                Logo entfernen
+              </button>
+            ) : null}
+          </div>
+          {form.logoDataUrl ? (
+            <img
+              src={form.logoDataUrl}
+              alt="Logo-Vorschau"
+              className="mt-3 h-16 w-auto max-w-[12rem] rounded border border-stone-200 bg-white object-contain p-1"
+              data-cy="session-logo-preview"
+            />
+          ) : null}
+        </div>
+
+        <div className="block">
+          <span className="mb-1 block text-sm font-medium text-stone-700">
+            Kursbeschreibung (optional)
+          </span>
+          {formDisabled ? (
+            <div
+              className="min-h-[8rem] rounded-lg border border-dashed border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-500"
+              data-cy="session-description-editor"
+            >
+              Nach dem Import von K_master können Sie hier eine Kursbeschreibung mit einfacher
+              Formatierung eingeben.
+            </div>
+          ) : (
+            <CourseDescriptionEditor
+              value={form.courseDescription}
+              onChange={(markdown) => update("courseDescription", markdown)}
+              disabled={formDisabled}
+            />
+          )}
+        </div>
 
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-stone-700">Tutor:in-E-Mail</span>
@@ -418,6 +588,7 @@ export function CreateSession() {
             type="email"
             value={form.tutorEmail}
             onChange={(e) => update("tutorEmail", e.target.value)}
+            disabled={formDisabled}
             data-cy="session-tutor-email-input"
             className="w-full rounded-lg border border-stone-300 px-3 py-2 shadow-sm focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600"
           />

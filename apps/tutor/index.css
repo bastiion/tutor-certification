@@ -39,6 +39,31 @@
   @apply text-lg font-medium text-stone-800;
 }
 
+/* Tiptap editor (course description) */
+.ProseMirror {
+  @apply min-h-[8rem] px-3 py-2 text-sm text-stone-800 outline-none;
+}
+
+.ProseMirror p {
+  @apply my-2;
+}
+
+.ProseMirror h2 {
+  @apply mt-3 mb-2 text-base font-semibold text-stone-900;
+}
+
+.ProseMirror ul {
+  @apply my-2 list-disc pl-5;
+}
+
+.ProseMirror strong {
+  @apply font-semibold;
+}
+
+.ProseMirror em {
+  @apply italic;
+}
+
 .certificate-logo {
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
