@@ -13,7 +13,7 @@
   "require-dev": {
     "pestphp/pest": "^3.8",
     "phpstan/phpstan": "^2.1",
-    "zircote/swagger-php": "^4.11"
+    "zircote/swagger-php": "^6.2"
   },
   "autoload": {
     "psr-4": {
