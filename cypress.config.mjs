@@ -16,12 +16,17 @@ const baseUrl =
 
 const isDocMode = process.env.CYPRESS_DOC_MODE === "1";
 
+/** Keep in sync with e2e/support/docScreenshot.ts */
+const DOC_BROWSER_WIDTH = 1280;
+const DOC_BROWSER_MAX_HEIGHT = 2400;
+
 export default defineConfig({
   e2e: {
     baseUrl,
     specPattern: "e2e/**/*.cy.ts",
     supportFile: "e2e/support/e2e.ts",
     video: false,
+    experimentalOriginDependencies: true,
     ...(isDocMode && {
       viewportWidth: 1280,
       viewportHeight: 800,
@@ -32,6 +37,17 @@ export default defineConfig({
       TUTOR_EMAIL: process.env.TUTOR_EMAIL ?? "tutor@example.test",
     },
     setupNodeEvents(on) {
+      if (isDocMode) {
+        // Headless Electron defaults to 1280×720; cy.viewport alone cannot exceed that for screenshots.
+        on("before:browser:launch", (browser, launchOptions) => {
+          if (browser.name === "electron") {
+            launchOptions.preferences.width = DOC_BROWSER_WIDTH;
+            launchOptions.preferences.height = DOC_BROWSER_MAX_HEIGHT;
+          }
+          return launchOptions;
+        });
+      }
+
       on("task", {
         mintSessionCredential(opts) {
           return mintSessionCredential(opts ?? {});
