@@ -44,12 +44,16 @@ final readonly class SessionCredential
         public string $sessionSigBase64Url,
         #[OA\Property(description: 'NaCl sealed box ciphertext (Base64URL)')]
         public string $kCoursePrivateEncBase64Url,
+        #[OA\Property(description: 'Optional course description (Markdown from tutor editor).')]
+        public string $additionalText = '',
+        #[OA\Property(description: 'Optional institute logo as data URL or raw Base64.')]
+        public string $logoBase64 = '',
     ) {}
 
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
     {
-        $allowedKeys = [
+        $requiredKeys = [
             'course_id' => true,
             'valid_until' => true,
             'course_title' => true,
@@ -63,11 +67,18 @@ final readonly class SessionCredential
             'K_course_private_enc' => true,
         ];
 
+        $optionalKeys = [
+            'additional_text' => true,
+            'logo_base64' => true,
+        ];
+
+        $allowedKeys = $requiredKeys + $optionalKeys;
+
         foreach (array_diff_key($data, $allowedKeys) as $k => $_) {
             throw new \InvalidArgumentException('Unexpected field in session credential: ' . (string) $k);
         }
 
-        foreach (array_diff_key($allowedKeys, $data) as $k => $_) {
+        foreach (array_diff_key($requiredKeys, $data) as $k => $_) {
             throw new \InvalidArgumentException('Missing session credential field: ' . $k);
         }
 
@@ -122,6 +133,9 @@ final readonly class SessionCredential
             throw new \InvalidArgumentException('K_master_public_fingerprint must be 64 hex chars');
         }
 
+        $additionalText = self::optionalStringField($data, 'additional_text');
+        $logoBase64 = self::optionalStringField($data, 'logo_base64');
+
         return new self(
             courseId: $courseId,
             validUntilUnix: $validUntilInt,
@@ -134,7 +148,24 @@ final readonly class SessionCredential
             kMasterPublicFingerprintHex: $fp,
             sessionSigBase64Url: (string) $data['session_sig'],
             kCoursePrivateEncBase64Url: (string) $data['K_course_private_enc'],
+            additionalText: $additionalText,
+            logoBase64: $logoBase64,
         );
+    }
+
+    /** @param array<string, mixed> $data */
+    private static function optionalStringField(array $data, string $key): string
+    {
+        if (! array_key_exists($key, $data)) {
+            return '';
+        }
+
+        $v = $data[$key];
+        if (! is_string($v)) {
+            throw new \InvalidArgumentException($key . ' must be string');
+        }
+
+        return $v;
     }
 
     private static function ensureValidTutorEmail(string $email): void

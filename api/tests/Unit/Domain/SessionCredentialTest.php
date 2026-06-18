@@ -86,4 +86,13 @@ describe('SessionCredential', function (): void {
         $cred = SessionCredential::fromArray($base);
         expect($cred->kMasterPublicFingerprintHex)->toBe(strtolower($hex));
     });
+
+    test('accepts optional additional_text and logo_base64', function () use ($minimal): void {
+        $base = $minimal();
+        $base['additional_text'] = "Zeile 1\n\nZeile 2";
+        $base['logo_base64'] = 'data:image/png;base64,abc';
+        $cred = SessionCredential::fromArray($base);
+        expect($cred->additionalText)->toBe("Zeile 1\n\nZeile 2")
+            ->and($cred->logoBase64)->toBe('data:image/png;base64,abc');
+    });
 });

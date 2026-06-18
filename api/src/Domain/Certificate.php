@@ -51,6 +51,8 @@ final readonly class Certificate
         public int $sessionValidUntilUnix,
         #[OA\Property(description: 'Detached certificate signature (Base64URL)')]
         public string $certificateSigBase64Url,
+        #[OA\Property(description: 'Optional course description (Markdown); included in course object when non-empty.')]
+        public string $courseDescription = '',
     ) {}
 
     /** Canonical JSON signing input: entire payload omitting certificate_sig key. */
@@ -60,11 +62,7 @@ final readonly class Certificate
             'cert_id' => $this->certId,
             'schema_version' => $this->schemaVersion,
             'issued_at' => $this->issuedAt,
-            'course' => [
-                'id' => $this->course['id'],
-                'title' => $this->course['title'],
-                'date' => $this->course['date'],
-            ],
+            'course' => $this->canonicalCourseSlice(),
             'participant' => $this->canonicalParticipantSlice(),
             'institute' => [
                 'name' => $this->institute['name'],
@@ -98,6 +96,7 @@ final readonly class Certificate
             sessionSigBase64Url: $this->sessionSigBase64Url,
             sessionValidUntilUnix: $this->sessionValidUntilUnix,
             certificateSigBase64Url: $sigB64Url,
+            courseDescription: $this->courseDescription,
         );
     }
 
@@ -108,11 +107,7 @@ final readonly class Certificate
             'cert_id' => $this->certId,
             'schema_version' => $this->schemaVersion,
             'issued_at' => $this->issuedAt,
-            'course' => [
-                'id' => $this->course['id'],
-                'title' => $this->course['title'],
-                'date' => $this->course['date'],
-            ],
+            'course' => $this->canonicalCourseSlice(),
             'participant' => $this->canonicalParticipantSlice(),
             'institute' => [
                 'name' => $this->institute['name'],
@@ -130,6 +125,23 @@ final readonly class Certificate
         } catch (\JsonException $e) {
             throw new \RuntimeException('Certificate JSON encode failed', 0, $e);
         }
+    }
+
+    /**
+     * @return array{id: string, title: string, date: string, description?: string}
+     */
+    private function canonicalCourseSlice(): array
+    {
+        $out = [
+            'id' => $this->course['id'],
+            'title' => $this->course['title'],
+            'date' => $this->course['date'],
+        ];
+        if ($this->courseDescription !== '') {
+            $out['description'] = $this->courseDescription;
+        }
+
+        return $out;
     }
 
     /**

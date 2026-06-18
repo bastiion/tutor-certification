@@ -177,7 +177,7 @@ parameters:
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 10
+			count: 12
 			path: src/Repository/SessionRepository.php
 
 		-
@@ -189,7 +189,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method Pest\\PendingCalls\\TestCall\|Pest\\Support\\HigherOrderTapProxy\:\:skip\(\)\.$#'
 			identifier: method.notFound
-			count: 1
+			count: 2
 			path: tests/Integration/EnrollFlowTest.php
 
 		-
@@ -201,25 +201,49 @@ parameters:
 		-
 			message: '#^Cannot access offset ''enroll_url'' on mixed\.$#'
 			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
+			count: 2
 			path: tests/Integration/EnrollFlowTest.php
 
 		-
 			message: '#^Cannot cast mixed to string\.$#'
 			identifier: cast.string
-			count: 1
+			count: 2
 			path: tests/Integration/EnrollFlowTest.php
 
 		-
 			message: '#^Parameter \#1 \$messageId of method Tests\\Support\\MailpitHttpClient\:\:fetchMessagePayload\(\) expects non\-empty\-string, string given\.$#'
 			identifier: argument.type
-			count: 1
+			count: 2
 			path: tests/Integration/EnrollFlowTest.php
 
 		-
 			message: '#^Parameter \#3 \$path of static method Tests\\Support\\AppRequest\:\:dispatch\(\) expects string, string\|null given\.$#'
 			identifier: argument.type
+			count: 2
+			path: tests/Integration/EnrollFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''course'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
 			count: 1
+			path: tests/Integration/EnrollFlowTest.php
+
+		-
+			message: '#^Cannot access offset ''description'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: tests/Integration/EnrollFlowTest.php
+
+		-
+			message: '#^Access to an undefined property Pest\\Mixins\\Expectation<mixed>\:\:\$not\.$#'
+			identifier: property.notFound
+			count: 2
+			path: tests/Integration/EnrollFlowTest.php
+
+		-
+			message: '#^Parameter \#1 \$detail of closure expects array, array<string, mixed>\|null given\.$#'
+			identifier: argument.type
+			count: 2
 			path: tests/Integration/EnrollFlowTest.php
 
 		-
@@ -479,9 +503,3 @@ parameters:
 			identifier: property.nonObject
 			count: 1
 			path: tests/Unit/Repository/RevocationRepositoryTest.php
-
-		-
-			message: '#^Cannot access property \$courseId on App\\Domain\\SessionCredential\|null\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: tests/Unit/Repository/SessionRepositoryTest.php

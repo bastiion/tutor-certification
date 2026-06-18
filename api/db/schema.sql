@@ -9,7 +9,9 @@ CREATE TABLE IF NOT EXISTS sessions (
     session_sig         TEXT NOT NULL,
     k_course_priv_enc   TEXT NOT NULL,
     valid_until         INTEGER NOT NULL,
-    tutor_email         TEXT NOT NULL
+    tutor_email         TEXT NOT NULL,
+    additional_text     TEXT NOT NULL DEFAULT '',
+    logo_base64         TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS revocations (

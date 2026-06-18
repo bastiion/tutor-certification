@@ -139,4 +139,59 @@ describe('Certificate', function (): void {
         $resp = json_decode($withSig->toResponseJson(), true, flags: JSON_THROW_ON_ERROR);
         expect($resp['participant']['email'] ?? null)->toBe('ada@example.test');
     });
+
+    test('course description appears in JSON slices when present', function (): void {
+        $km = sodium_bin2base64(random_bytes(32), SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+        $kc = sodium_bin2base64(random_bytes(32), SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+        $ss = sodium_bin2base64(random_bytes(SODIUM_CRYPTO_SIGN_BYTES), SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+
+        $c = new Certificate(
+            certId: '088f5b2e-4b2a-7000-9000-abcdef123456',
+            schemaVersion: 1,
+            issuedAt: '2026-05-11T12:03:00+00:00',
+            course: mkCourse(),
+            participant: mkParticipant(),
+            institute: mkInstitute(),
+            kMasterPublicBase64Url: $km,
+            kCoursePublicBase64Url: $kc,
+            sessionSigBase64Url: $ss,
+            sessionValidUntilUnix: 2_000_000_003,
+            certificateSigBase64Url: '',
+            courseDescription: "Zeile 1\n\nZeile 2",
+        );
+
+        /** @var array{course: array{description?: string}} $signing */
+        $signing = json_decode($c->toSigningJson(), true, flags: JSON_THROW_ON_ERROR);
+        expect($signing['course']['description'] ?? null)->toBe("Zeile 1\n\nZeile 2");
+
+        $withSig = $c->withCertificateSig(sodium_bin2base64(random_bytes(SODIUM_CRYPTO_SIGN_BYTES), SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING));
+        /** @var array{course: array{description?: string}} $resp */
+        $resp = json_decode($withSig->toResponseJson(), true, flags: JSON_THROW_ON_ERROR);
+        expect($resp['course']['description'] ?? null)->toBe("Zeile 1\n\nZeile 2");
+    });
+
+    test('empty course description is omitted from JSON', function (): void {
+        $km = sodium_bin2base64(random_bytes(32), SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+        $kc = sodium_bin2base64(random_bytes(32), SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+        $ss = sodium_bin2base64(random_bytes(SODIUM_CRYPTO_SIGN_BYTES), SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+
+        $c = new Certificate(
+            certId: '098f5b2e-4b2a-7000-9000-abcdef123456',
+            schemaVersion: 1,
+            issuedAt: '2026-05-11T12:04:00+00:00',
+            course: mkCourse(),
+            participant: mkParticipant(),
+            institute: mkInstitute(),
+            kMasterPublicBase64Url: $km,
+            kCoursePublicBase64Url: $kc,
+            sessionSigBase64Url: $ss,
+            sessionValidUntilUnix: 2_000_000_004,
+            certificateSigBase64Url: '',
+            courseDescription: '',
+        );
+
+        /** @var array{course: array<string, mixed>} $signing */
+        $signing = json_decode($c->toSigningJson(), true, flags: JSON_THROW_ON_ERROR);
+        expect(array_key_exists('description', $signing['course']))->toBeFalse();
+    });
 });

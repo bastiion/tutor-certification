@@ -287,6 +287,10 @@
                     "certificateSigBase64Url": {
                         "description": "Detached certificate signature (Base64URL)",
                         "type": "string"
+                    },
+                    "courseDescription": {
+                        "description": "Optional course description (Markdown); included in course object when non-empty.",
+                        "type": "string"
                     }
                 },
                 "type": "object"
@@ -352,6 +356,14 @@
                     },
                     "kCoursePrivateEncBase64Url": {
                         "description": "NaCl sealed box ciphertext (Base64URL)",
+                        "type": "string"
+                    },
+                    "additionalText": {
+                        "description": "Optional course description (Markdown from tutor editor).",
+                        "type": "string"
+                    },
+                    "logoBase64": {
+                        "description": "Optional institute logo as data URL or raw Base64.",
                         "type": "string"
                     }
                 },

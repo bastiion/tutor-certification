@@ -29,7 +29,9 @@ final class SessionRepository
                 session_sig,
                 k_course_priv_enc,
                 valid_until,
-                tutor_email
+                tutor_email,
+                additional_text,
+                logo_base64
             ) VALUES (
                 :id,
                 :course_title,
@@ -40,7 +42,9 @@ final class SessionRepository
                 :session_sig,
                 :k_course_priv_enc,
                 :valid_until,
-                :tutor_email
+                :tutor_email,
+                :additional_text,
+                :logo_base64
             )
             SQL;
 
@@ -57,6 +61,8 @@ final class SessionRepository
                 ':k_course_priv_enc' => $c->kCoursePrivateEncBase64Url,
                 ':valid_until' => $c->validUntilUnix,
                 ':tutor_email' => $c->tutorEmail,
+                ':additional_text' => $c->additionalText,
+                ':logo_base64' => $c->logoBase64,
             ]);
         } catch (PDOException $e) {
             if ($e->getCode() === '23000' || str_contains($e->getMessage(), 'UNIQUE')) {
@@ -70,7 +76,7 @@ final class SessionRepository
     public function findByCourseId(string $courseId): ?SessionCredential
     {
         $stmt = $this->pdo->prepare(
-            'SELECT id, course_title, course_date, institute_name, tutor_email, k_master_pub, k_course_pub, session_sig, k_course_priv_enc, valid_until
+            'SELECT id, course_title, course_date, institute_name, tutor_email, k_master_pub, k_course_pub, session_sig, k_course_priv_enc, valid_until, additional_text, logo_base64
              FROM sessions WHERE id = :id LIMIT 1',
         );
         $stmt->execute([':id' => $courseId]);
@@ -102,6 +108,8 @@ final class SessionRepository
             kMasterPublicFingerprintHex: $fp,
             sessionSigBase64Url: (string) $row['session_sig'],
             kCoursePrivateEncBase64Url: (string) $row['k_course_priv_enc'],
+            additionalText: (string) ($row['additional_text'] ?? ''),
+            logoBase64: (string) ($row['logo_base64'] ?? ''),
         );
     }
 

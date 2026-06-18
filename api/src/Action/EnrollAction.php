@@ -9,6 +9,7 @@ use App\Crypto\Tokens;
 use App\Domain\Certificate;
 use App\Http\JsonResponder;
 use App\Mail\CertificateMailer;
+use App\Pdf\CertificatePdfGenerator;
 use App\Repository\SessionRepository;
 use App\Util\Uuid;
 use OpenApi\Attributes as OA;
@@ -55,6 +56,7 @@ final readonly class EnrollAction
         private Tokens $tokens,
         private SessionRepository $sessions,
         private CertificateMailer $mail,
+        private CertificatePdfGenerator $pdfGenerator,
         private string $serverBoxKeypair64,
         private string $backupTutorEmail,
     ) {}
@@ -157,6 +159,7 @@ final readonly class EnrollAction
             sessionSigBase64Url: $sessionRow->sessionSigBase64Url,
             sessionValidUntilUnix: $sessionRow->validUntilUnix,
             certificateSigBase64Url: '',
+            courseDescription: $sessionRow->additionalText,
         );
 
         $signingBytes = $unsigned->toSigningJson();
@@ -171,9 +174,26 @@ final readonly class EnrollAction
 
         $tutor = $this->sessions->tutorEmailForCourse($sessionRow->courseId);
 
-        if (is_string($tutor) && $tutor !== '') {
+        try {
+            $pdfBytes = $this->pdfGenerator->generate($signed, $sessionRow->logoBase64);
+        } catch (\Throwable $pdfErr) {
+            error_log('Certificate PDF generation failed: ' . $pdfErr->getMessage());
+            $pdfBytes = null;
+        }
+
+        $participantEmail = $participant['email'] ?? null;
+
+        if (is_string($participantEmail) && $pdfBytes !== null) {
             try {
-                $this->mail->sendEnrollmentNotification($signed, $tutor, $this->backupTutorEmail);
+                $this->mail->sendParticipantCertificate($signed, $pdfBytes, $participantEmail);
+            } catch (\Throwable $mailErr) {
+                error_log('Participant certificate mail failed: ' . $mailErr->getMessage());
+            }
+        }
+
+        if (is_string($tutor) && $tutor !== '' && is_string($pdfBytes)) {
+            try {
+                $this->mail->sendEnrollmentNotification($signed, $tutor, $this->backupTutorEmail, $pdfBytes);
             } catch (\Throwable $mailErr) {
                 error_log('Enrollment mail failed: ' . $mailErr->getMessage());
             }

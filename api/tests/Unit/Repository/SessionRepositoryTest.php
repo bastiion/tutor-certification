@@ -18,12 +18,20 @@ describe('SessionRepository', function (): void {
         $box = sodium_crypto_box_keypair();
 
         $payload = SessionCredentialFixture::validArray($signer, $box, '018f5b2e-4b2a-7000-9000-abcdef123456', time() + 3600);
+        $payload['additional_text'] = 'Kursinfo';
+        $payload['logo_base64'] = 'data:image/png;base64,abc';
         $cred = SessionCredential::fromArray($payload);
         $repo->insert($cred);
 
         $row = $repo->findByCourseId($cred->courseId);
-        expect($row)->not->toBeNull()
-            ->and($row->courseId)->toBe($cred->courseId);
+        expect($row)->not->toBeNull();
+        if ($row === null) {
+            throw new \RuntimeException('Expected session row');
+        }
+
+        expect($row->courseId)->toBe($cred->courseId)
+            ->and($row->additionalText)->toBe('Kursinfo')
+            ->and($row->logoBase64)->toBe('data:image/png;base64,abc');
     });
 
     test('duplicate insert fails', function (): void {

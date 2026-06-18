@@ -77,6 +77,30 @@ final class Bootstrap
 
         $pdo->exec($sql);
 
+        $this->ensureColumn($pdo, 'sessions', 'additional_text', "TEXT NOT NULL DEFAULT ''");
+        $this->ensureColumn($pdo, 'sessions', 'logo_base64', "TEXT NOT NULL DEFAULT ''");
+
         return $pdo;
+    }
+
+    private function ensureColumn(PDO $pdo, string $table, string $column, string $definition): void
+    {
+        $stmt = $pdo->query('PRAGMA table_info(' . $table . ')');
+        if ($stmt === false) {
+            throw new \RuntimeException('Cannot inspect table schema: ' . $table);
+        }
+
+        while (($row = $stmt->fetch(PDO::FETCH_ASSOC)) !== false) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $colName = $row['name'] ?? null;
+            if ($colName === $column) {
+                return;
+            }
+        }
+
+        $pdo->exec('ALTER TABLE ' . $table . ' ADD COLUMN ' . $column . ' ' . $definition);
     }
 }

@@ -31,9 +31,15 @@ final class CertificateMailer
         return $bcc !== '' && strcasecmp(trim($primaryTo), $bcc) !== 0;
     }
 
-    /** @throws \PHPMailer\PHPMailer\Exception */
-    public function sendEnrollmentNotification(Certificate $cert, string $tutorEmail, ?string $bccBackup): void
-    {
+    /**
+     * @throws \PHPMailer\PHPMailer\Exception
+     */
+    public function sendEnrollmentNotification(
+        Certificate $cert,
+        string $tutorEmail,
+        ?string $bccBackup,
+        string $pdfBytes,
+    ): void {
         $mail = $this->newMailerPrepared();
         $mail->setFrom($this->fromAddress, $this->fromName);
         $mail->addAddress($tutorEmail);
@@ -45,7 +51,8 @@ final class CertificateMailer
         $mail->Subject = 'Neue Teilnahmebescheinigung ausgestellt';
 
         $jsonAttachment = $cert->toResponseJson();
-        $fileName = $cert->certId . '.cert.json';
+        $jsonFileName = $cert->certId . '.cert.json';
+        $pdfFileName = $cert->certId . '.bescheinigung.pdf';
 
         $bodyText = <<<TXT
 Ein Teilnehmer hat gerade eine Teilnahmebescheinigung für den Kurs „{$cert->course['title']}“ ausgestellt.
@@ -54,7 +61,7 @@ Name: {$cert->participant['name']}
 
 Ausgestellt: {$cert->issuedAt}
 
-Die vollständigen Zertifikatsdaten (JSON) befinden sich im Anhang („{$fileName}“).
+Die vollständigen Zertifikatsdaten (JSON) und die PDF-Bescheinigung befinden sich in den Anhängen („{$jsonFileName}“, „{$pdfFileName}“).
 TXT;
 
         $nameEsc = htmlspecialchars($cert->participant['name'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -65,13 +72,54 @@ TXT;
 <p>ein Teilnehmer hat gerade eine Teilnahmebescheinigung für den Kurs „{$titleEsc}“ ausgestellt.</p>
 <p><strong>Name:</strong> {$nameEsc}<br>
 <strong>Ausgestellt:</strong> {$cert->issuedAt}</p>
-<p>Die vollständigen Zertifikatsdaten (JSON) befinden sich im Anhang (<code>{$fileName}</code>).</p>
+<p>Die vollständigen Zertifikatsdaten (JSON) und die PDF-Bescheinigung befinden sich in den Anhängen (<code>{$jsonFileName}</code>, <code>{$pdfFileName}</code>).</p>
 HTML;
 
         $mail->isHTML(true);
         $mail->Body = $htmlBody;
         $mail->AltBody = $bodyText;
-        $mail->addStringAttachment($jsonAttachment, $fileName, 'base64', 'application/json');
+        $mail->addStringAttachment($jsonAttachment, $jsonFileName, 'base64', 'application/json');
+        $mail->addStringAttachment($pdfBytes, $pdfFileName, 'base64', 'application/pdf');
+
+        $mail->send();
+    }
+
+    /**
+     * @throws \PHPMailer\PHPMailer\Exception
+     */
+    public function sendParticipantCertificate(Certificate $cert, string $pdfBytes, string $participantEmail): void
+    {
+        $mail = $this->newMailerPrepared();
+        $mail->setFrom($this->fromAddress, $this->fromName);
+        $mail->addAddress(trim($participantEmail));
+
+        $pdfFileName = $cert->certId . '.bescheinigung.pdf';
+        $mail->Subject = 'Ihre Teilnahmebescheinigung — ' . $cert->course['title'];
+
+        $nameEsc = htmlspecialchars($cert->participant['name'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $titleEsc = htmlspecialchars($cert->course['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        $bodyText = <<<TXT
+Guten Tag {$cert->participant['name']},
+
+anbei erhalten Sie Ihre Teilnahmebescheinigung für den Kurs „{$cert->course['title']}“.
+
+Ausgestellt: {$cert->issuedAt}
+
+Die PDF-Bescheinigung („{$pdfFileName}“) enthält einen QR-Code zur Online-Prüfung.
+TXT;
+
+        $htmlBody = <<<HTML
+<p>Guten Tag {$nameEsc},</p>
+<p>anbei erhalten Sie Ihre Teilnahmebescheinigung für den Kurs „{$titleEsc}“.</p>
+<p><strong>Ausgestellt:</strong> {$cert->issuedAt}</p>
+<p>Die PDF-Bescheinigung (<code>{$pdfFileName}</code>) enthält einen QR-Code zur Online-Prüfung.</p>
+HTML;
+
+        $mail->isHTML(true);
+        $mail->Body = $htmlBody;
+        $mail->AltBody = $bodyText;
+        $mail->addStringAttachment($pdfBytes, $pdfFileName, 'base64', 'application/pdf');
 
         $mail->send();
     }

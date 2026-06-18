@@ -31,6 +31,18 @@ final class MailpitHttpClient
         return $this->decodeJsonBody($this->request('GET', '/api/v1/message/' . rawurlencode($messageId)));
     }
 
+    /**
+     * @param non-empty-string $messageId
+     * @param non-empty-string $partId
+     */
+    public function fetchAttachmentContent(string $messageId, string $partId): string
+    {
+        return $this->request(
+            'GET',
+            '/api/v1/message/' . rawurlencode($messageId) . '/part/' . rawurlencode($partId),
+        );
+    }
+
     public function deleteAllMessages(): void
     {
         $this->request('DELETE', '/api/v1/messages');

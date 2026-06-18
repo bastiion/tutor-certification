@@ -19,6 +19,7 @@ use App\Mail\CertificateMailer;
 use App\Middleware\BearerTokenMiddleware;
 use App\Middleware\CorsMiddleware;
 use App\Middleware\JsonErrorMiddleware;
+use App\Pdf\CertificatePdfGenerator;
 use App\Repository\RevocationRepository;
 use App\Repository\SessionRepository;
 use Slim\Factory\AppFactory;
@@ -107,7 +108,8 @@ final class SlimApplicationFactory
 
         $health = new HealthAction();
         $serverPk = new ServerPublicKeyAction($signer);
-        $enroll = new EnrollAction($signer, $tokens, $sessions, $mailer, $box, $backupTutorEmail);
+        $pdfGenerator = new CertificatePdfGenerator($publicBaseResolved);
+        $enroll = new EnrollAction($signer, $tokens, $sessions, $mailer, $pdfGenerator, $box, $backupTutorEmail);
         $verify = new VerifyAction($revocations);
         $revoke = new CreateRevocationAction($signer, $revocations, $sessions, $mailer, $backupTutorEmail);
         $createSession = new CreateSessionAction($sessions, $signer, $tokens, $publicBaseResolved);
