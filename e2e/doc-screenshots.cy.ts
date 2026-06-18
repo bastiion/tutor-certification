@@ -15,11 +15,14 @@ import type {
 import {
   DOC_DEMO,
   EXPECTED_SCREENSHOTS,
+  STORAGE_KEY_PREFIX,
+  apiBaseUrl,
   primeSessionStorage,
   setGermanLocale,
 } from "./support/docDemo";
+import { docViewportShot } from "./support/docScreenshot";
 
-const shot = (name: string) => cy.screenshot(name, { capture: "viewport", overwrite: true });
+const shot = (name: string) => docViewportShot(name);
 
 describe("doc-screenshots — customer documentation captures", () => {
   let bearer: string;
@@ -85,7 +88,30 @@ describe("doc-screenshots — customer documentation captures", () => {
       cy.get("[data-cy=server-key-status]", { timeout: 15_000 }).should("contain.text", "ok");
       shot("tutor-04-server-config");
 
-      // Navigate to session creation (SPA link preserves in-memory key)
+      // tutor-04b-session-no-key: disabled form when K_master is missing
+      cy.visit("/tutor/sessions/new", {
+        onBeforeLoad(win) {
+          setGermanLocale(win);
+          const api = apiBaseUrl();
+          win.sessionStorage.setItem(
+            `${STORAGE_KEY_PREFIX}${api}`,
+            JSON.stringify({ apiBaseUrl: api, tutorApiToken: bearer }),
+          );
+        },
+      });
+      cy.get("[data-cy=session-form-disabled]", { timeout: 10_000 }).should("exist");
+      cy.get("[data-cy=session-key-import-inline]").should("exist");
+      cy.get("[data-cy=session-valid-until-info]").should("be.visible");
+      shot("tutor-04b-session-no-key");
+
+      // Navigate to session creation with K_master loaded (SPA link preserves in-memory key)
+      cy.visit("/tutor/keys", {
+        onBeforeLoad(win) {
+          setGermanLocale(win);
+          primeSessionStorage(win, { bearer, masterSeedBase64Url: pack.masterSeedBase64Url });
+        },
+      });
+      cy.get("[data-cy=keys-loaded]", { timeout: 10_000 }).should("exist");
       cy.contains("a", "Weiter zu \u201eSitzung erstellen\u201c").click();
       cy.location("pathname").should("eq", "/tutor/sessions/new");
       cy.get("[data-cy=server-key-status]", { timeout: 15_000 }).should("contain.text", "ok");
@@ -96,6 +122,9 @@ describe("doc-screenshots — customer documentation captures", () => {
       cy.get("[data-cy=session-course-title]").clear().type(DOC_DEMO.courseTitle);
       cy.get("[data-cy=session-institute]").clear().type(DOC_DEMO.instituteName);
       cy.get("[data-cy=session-tutor-email-input]").clear().type(DOC_DEMO.tutorEmail);
+      cy.get("[data-cy=session-description-editor] .ProseMirror")
+        .click()
+        .type(DOC_DEMO.courseDescription);
       shot("tutor-05-create-session-form");
 
       // Submit session
@@ -296,10 +325,11 @@ describe("doc-screenshots — customer documentation captures", () => {
 
                   // tutor-11-mailpit-inbox
                   cy.origin("http://localhost:8025", () => {
+                    const { docViewportShot } = Cypress.require("./support/docScreenshot");
                     cy.visit("/");
                     cy.contains("Neue Teilnahmebescheinigung", { timeout: 15_000 }).should("exist");
                     cy.wait(1000);
-                    cy.screenshot("tutor-11-mailpit-inbox", { capture: "viewport", overwrite: true });
+                    docViewportShot("tutor-11-mailpit-inbox");
                   });
 
                   // tutor-12-mailpit-message
@@ -307,10 +337,11 @@ describe("doc-screenshots — customer documentation captures", () => {
                     "http://localhost:8025",
                     { args: { msgId: firstMessageId } },
                     ({ msgId }) => {
+                      const { docViewportShot } = Cypress.require("./support/docScreenshot");
                       cy.visit(`/view/${msgId}`);
                       cy.contains("Neue Teilnahmebescheinigung", { timeout: 15_000 }).should("exist");
                       cy.wait(1000);
-                      cy.screenshot("tutor-12-mailpit-message", { capture: "viewport", overwrite: true });
+                      docViewportShot("tutor-12-mailpit-message");
 
                       // tutor-13-mailpit-attachment: attachment details
                       cy.contains("button", "Show attachment details").then(($btn) => {
@@ -319,7 +350,7 @@ describe("doc-screenshots — customer documentation captures", () => {
                           cy.wait(500);
                         }
                       });
-                      cy.screenshot("tutor-13-mailpit-attachment", { capture: "viewport", overwrite: true });
+                      docViewportShot("tutor-13-mailpit-attachment");
                     },
                   );
                 });

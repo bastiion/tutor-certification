@@ -11,6 +11,8 @@ export const DOC_DEMO = {
   courseDate: "2026-05-15",
   instituteName: "Beispiel-Institut e.V.",
   tutorEmail: "tutor@beispiel.test",
+  courseDescription:
+    "Grundlagen der Selbstverteidigung für Einsteiger. Keine Vorkenntnisse erforderlich.",
   frozenDate: new Date("2026-05-15T10:00:00Z"),
   validUntilOffsetDays: 7,
   revocationReason: "Doppelt eingeschrieben (Demo)",
@@ -48,6 +50,7 @@ export const EXPECTED_SCREENSHOTS = [
   "tutor-02-keys-empty",
   "tutor-03-keys-generated",
   "tutor-04-server-config",
+  "tutor-04b-session-no-key",
   "tutor-05-create-session-form",
   "tutor-06-session-result",
   "tutor-07-audit-empty",
